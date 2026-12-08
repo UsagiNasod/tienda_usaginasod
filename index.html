@@ -138,9 +138,10 @@ const CONFIG = {
   pie: "Hecho con cariño ♡",
   hoja: "productos.csv",              // el archivo con tu lista de productos
   carpeta: "merch/",                 // carpeta de GitHub donde están tus dibujos
-  precios: {Stickers:500, Postales:2000, Llaveros:6000, Charms:5000},   // precio por defecto según el tipo (en pesos)
-  singular: {Stickers:"Sticker",Postales:"Postal",Llaveros:"Llavero",Charms:"Charm"},
-  tiposPorPalabra: {sticker:"Stickers",stickers:"Stickers",postal:"Postales",postales:"Postales",llavero:"Llaveros",llaveros:"Llaveros",charm:"Charms",charms:"Charms"}
+  precios: {Stickers:500, Postales:2000, Llaveros:6000, Charms:5000, "Stickers para termo":1200},   // precio por defecto según el tipo (en pesos)
+  coloresTipo: {Stickers:"#f5f5f5", "Stickers para termo":"#e4f2fb", Llaveros:"#fde9f3", Charms:"#e6f6ee"},   // color de fondo suave de cada tipo
+  singular: {Stickers:"Sticker",Postales:"Postal",Llaveros:"Llavero",Charms:"Charm", "Stickers para termo":"Sticker para termo"},
+  tiposPorPalabra: {sticker:"Stickers",stickers:"Stickers",postal:"Postales",postales:"Postales",llavero:"Llaveros",llaveros:"Llaveros",charm:"Charms",charms:"Charms",termo:"Stickers para termo",termos:"Stickers para termo",vinilo:"Stickers para termo"}
 };
 
 /* ============ 2) PRODUCTOS DE EJEMPLO ============
@@ -191,8 +192,8 @@ function render(){
   chips($('ftipo'),[...new Set(PRODUCTOS.map(p=>p.tipo))],fTipo,v=>fTipo=v);
   chips($('ftag'),[...new Set(PRODUCTOS.flatMap(p=>p.tags||[]))],fTag,v=>fTag=v);
   $('grid').innerHTML=PRODUCTOS.filter(p=>(fTipo==="Todos"||p.tipo===fTipo)&&(fTag==="Todos"||(p.tags||[]).includes(fTag))&&p.nombre.toLowerCase().includes(($('q').value||'').toLowerCase())).map(p=>`
-  <div class="card ${p.stock?'':'out'} ${p.tipo==='Stickers'?'sticker':''}">
-   <div class="imgbox">${p.img?`<img src="${p.img}" alt="${p.nombre}" loading="lazy">`:`<span class="emo">${p.emo||'🎀'}</span>`}</div>
+  <div class="card ${p.stock?'':'out'} ${/^Stickers/.test(p.tipo)?'sticker':''}">
+   <div class="imgbox" style="background:${CONFIG.coloresTipo[p.tipo]||'#fff'}">${p.img?`<img src="${p.img}" alt="${p.nombre}" loading="lazy">`:`<span class="emo">${p.emo||'🎀'}</span>`}</div>
    <h3>${p.nombre}</h3><div class="tag">${p.tipo} · ${(p.tags||[]).join(', ')}</div>
    <div class="price">${money(p.precio)}</div>
    <button class="add" ${p.stock?'':'disabled'} onclick="add('${p.id}')">${p.stock?'Agregar':'Agotado'}</button></div>`).join('');
@@ -249,7 +250,7 @@ async function cargar(){
       const esTipo=!!CONFIG.tiposPorPalabra[ult], carp=arch.includes('/')?arch.split('/')[0].toLowerCase():'';
       const tipo=g('tipo')||(esTipo?CONFIG.tiposPorPalabra[ult]:(CONFIG.tiposPorPalabra[carp]||'Otros'));
       const resto=(esTipo?partes.slice(0,-1):partes).join(' ');
-      return {id:arch,nombre:g('nombre')||((CONFIG.singular[tipo]?CONFIG.singular[tipo]+' ':'')+cap(resto)),tipo,
+      return {id:arch+'|'+tipo,nombre:g('nombre')||((CONFIG.singular[tipo]?CONFIG.singular[tipo]+' ':'')+cap(resto)),tipo,
         tags:g('etiquetas').split(/[\/|]/).map(x=>x.trim()).filter(Boolean),
         precio:parseInt(g('precio').replace(/\D/g,''))||CONFIG.precios[tipo]||0,
         stock:!/^(no|0|agotado|sin stock|false)$/i.test(g('stock')),
