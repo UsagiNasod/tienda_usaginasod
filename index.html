@@ -137,6 +137,7 @@ const CONFIG = {
   envioTexto: "Punto de envío: {direccion}.<br>Tiempo de entrega: (escribe aquí).<br>Horarios de retiro: (escribe aquí).",
   pie: "Hecho con cariño ♡",
   hoja: "productos.csv",              // el archivo con tu lista de productos
+  repo: "", rama: "main",              // déjalo así: la página detecta sola tu repositorio de GitHub
   carpeta: "merch/",                 // carpeta de GitHub donde están tus dibujos
   precios: {Stickers:500, Postales:2000, Llaveros:6000, Charms:5000, "Stickers para termo":1200},   // precio por defecto según el tipo (en pesos)
   coloresTipo: {Stickers:"#f5f5f5", "Stickers para termo":"#e4f2fb", Llaveros:"#fde9f3", Charms:"#e6f6ee"},   // color de fondo suave de cada tipo
@@ -239,25 +240,43 @@ function parseCSV(t){
   return rows.filter(x=>x.some(v=>v.trim()));
 }
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function mk(arch,g){
+  const partes=arch.split('/').pop().replace(/\.[^.]+$/,'').split(/[-_ ]+/).filter(Boolean), ult=(partes[partes.length-1]||'').toLowerCase();
+  const carp=arch.includes('/')?arch.split('/')[0].toLowerCase():'', esTipo=!!CONFIG.tiposPorPalabra[ult];
+  const tipo=g('tipo')||(esTipo?CONFIG.tiposPorPalabra[ult]:(CONFIG.tiposPorPalabra[carp]||'Otros'));
+  const resto=(esTipo?partes.slice(0,-1):partes).join(' ');
+  return {arch,id:arch+'|'+tipo,nombre:g('nombre')||((CONFIG.singular[tipo]?CONFIG.singular[tipo]+' ':'')+cap(resto)),tipo,
+    tags:g('etiquetas').split(/[\/|]/).map(x=>x.trim()).filter(Boolean),
+    precio:parseInt(g('precio').replace(/\D/g,''))||CONFIG.precios[tipo]||0,
+    stock:!/^(no|0|agotado|sin stock|false)$/i.test(g('stock')),
+    img:CONFIG.carpeta+arch.split('/').map(encodeURIComponent).join('/')};
+}
+async function listar(){
+  const repo=CONFIG.repo||(location.hostname.endsWith('github.io')?location.hostname.split('.')[0]+'/'+location.pathname.split('/')[1]:'');
+  if(!repo) return [];
+  const k='tree_'+repo;
+  try{const c=JSON.parse(sessionStorage.getItem(k));if(c&&Date.now()-c.t<600000)return c.l;}catch(e){}
+  const r=await fetch('https://api.github.com/repos/'+repo+'/git/trees/'+CONFIG.rama+'?recursive=1'); if(!r.ok) throw 0;
+  const j=await r.json(), pre=CONFIG.carpeta;
+  const l=j.tree.filter(x=>x.type==='blob'&&x.path.startsWith(pre)&&/\.(png|jpe?g|webp|gif)$/i.test(x.path)).map(x=>x.path.slice(pre.length)).sort();
+  try{sessionStorage.setItem(k,JSON.stringify({t:Date.now(),l}));}catch(e){}
+  return l;
+}
 async function cargar(){
+  let a=[],b=[];
   try{
-    const res=await fetch(CONFIG.hoja+'?v='+Date.now()); if(!res.ok) throw 0;
-    const rows=parseCSV((await res.text()).replace(/^\uFEFF/,''));
-    const H=rows[0].map(h=>h.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
-    const lista=rows.slice(1).map(r=>{
-      const g=k=>(r[H.indexOf(k)]||'').trim(), arch=g('archivo'); if(!arch) return null;
-      const partes=arch.split('/').pop().replace(/\.[^.]+$/,'').split('-'), ult=partes[partes.length-1].toLowerCase();
-      const esTipo=!!CONFIG.tiposPorPalabra[ult], carp=arch.includes('/')?arch.split('/')[0].toLowerCase():'';
-      const tipo=g('tipo')||(esTipo?CONFIG.tiposPorPalabra[ult]:(CONFIG.tiposPorPalabra[carp]||'Otros'));
-      const resto=(esTipo?partes.slice(0,-1):partes).join(' ');
-      return {id:arch+'|'+tipo,nombre:g('nombre')||((CONFIG.singular[tipo]?CONFIG.singular[tipo]+' ':'')+cap(resto)),tipo,
-        tags:g('etiquetas').split(/[\/|]/).map(x=>x.trim()).filter(Boolean),
-        precio:parseInt(g('precio').replace(/\D/g,''))||CONFIG.precios[tipo]||0,
-        stock:!/^(no|0|agotado|sin stock|false)$/i.test(g('stock')),
-        img:CONFIG.carpeta+arch};
-    }).filter(Boolean);
-    if(lista.length) PRODUCTOS=lista;
+    const res=await fetch(CONFIG.hoja+'?v='+Date.now());
+    if(res.ok){
+      const rows=parseCSV((await res.text()).replace(/^\uFEFF/,''));
+      const H=rows[0].map(h=>h.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+      a=rows.slice(1).map(r=>{const g=k=>(r[H.indexOf(k)]||'').trim(),arch=g('archivo');return arch?mk(arch,g):null;}).filter(Boolean);
+    }
   }catch(e){}
+  try{
+    const usados=new Set(a.map(p=>p.arch));
+    b=(await listar()).filter(x=>!usados.has(x)).map(x=>mk(x,()=>''));
+  }catch(e){}
+  if(a.length||b.length) PRODUCTOS=[...a,...b];
   render();
 }
 $('q').oninput=render;
