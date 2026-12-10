@@ -279,8 +279,34 @@ async function cargar(){
   if(a.length||b.length) PRODUCTOS=[...a,...b];
   render();
 }
-$('q').oninput=render;
-cargar();
+$('q').oninput=render;document.head.insertAdjacentHTML('beforeend','<style>.out::after{display:none}.out .imgbox{opacity:.5}</style>');
+async function cargar2(){
+  let a=[],b=[],lista=null;
+  try{lista=await listar();}catch(e){}
+  try{
+    const res=await fetch(CONFIG.hoja+'?v='+Date.now());
+    if(res.ok){
+      const rows=parseCSV((await res.text()).replace(/^\uFEFF/,''));
+      const H=rows[0].map(h=>h.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+      a=rows.slice(1).map(r=>{
+        const g=k=>(r[H.indexOf(k)]||'').trim();
+        let arch=g('archivo').replace(/^\/+/,'');
+        if(!arch) return null;
+        if(lista){
+          const low=arch.toLowerCase(), base=low.split('/').pop();
+          const f=lista.find(x=>x.toLowerCase()===low)||lista.find(x=>x.toLowerCase().split('/').pop()===base);
+          if(!f) return null;
+          arch=f;
+        }
+        return mk(arch,g);
+      }).filter(Boolean);
+    }
+  }catch(e){}
+  if(lista){const usados=new Set(a.map(p=>p.arch));b=lista.filter(x=>!usados.has(x)).map(x=>mk(x,()=>''));}
+  if(a.length||b.length) PRODUCTOS=[...a,...b];
+  render();
+}
+cargar2();
 </script>
 </body>
 </html>
