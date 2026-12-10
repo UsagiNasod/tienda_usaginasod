@@ -121,7 +121,7 @@ const CONFIG = {
   marca: "Usagi Nasod",                 // se ve si no hay logo.png
   titulo: "Productos",
   instagram: "usagi_nasod24",           // sin @
-  direccion: "Pocho's Comic Store, Calle 147 N°1352, Berazategui 1884 (frente al local).",
+  direccion: "Pocho's Comic Store, Calle 147 N°1352, Berazategui 1884 (frente al local)",
   boleto: 3800,                      // Viático (en pesos)
   banners: ["banner2.jpg"],                       // ej: ["banner1.jpg","banner2.jpg"]  (si está vacío se ve un banner de ejemplo)
   bannerTexto: "Tu banner aquí ♡",
@@ -130,19 +130,20 @@ const CONFIG = {
   pasos: [
     "<b>Paso 1:</b> Crea tu carrito de compras.",
     "<b>Paso 2:</b> Calcula tu pedido.",
-    "<b>Paso 3:</b> Recuerda que el cargo extra es solo el costo del boleto del colectivo ({Viático}. Todo se paga con transferencia.",
+    "<b>Paso 3:</b> Recuerda que el cargo extra es solo el viático ({boleto}), que cubre el boleto del colectivo. Todo se paga con transferencia.",
     "<b>Paso 4:</b> Luego de revisar que todo esté correcto y entendido, dale al botón de «Enviar carrito». El carrito será enviado directamente a la artista para armar tu pedido y pasarte el alias donde deberás enviar el pago."
   ],
   envioTitulo: "📍 Envíos y retiros",
-  envioTexto: "Punto de envío: {Pocho's Comic Store, Calle 147 N°1352, Berazategui 1884 (frente al local)}.<br>Entregas los miércoles y sábados.<br>El día y el horario exactos se coordinan con cada persona por Instagram, una vez confirmado el pago.<br>Nos encontramos <b>frente al local</b>: por favor, <b>no ingresar al local</b>.",
+  envioTexto: "Punto de envío: {direccion}.<br>Entregas los miércoles y sábados.<br>El día y el horario exactos se coordinan con cada persona por Instagram, una vez confirmado el pago.<br>Nos encontramos <b>frente al local</b>: por favor, <b>no ingresar al local</b>.",
   pie: "Hecho con cariño ♡",
   hoja: "productos.csv",              // el archivo con tu lista de productos
   repo: "", rama: "main",              // déjalo así: la página detecta sola tu repositorio de GitHub
   carpeta: "merch/",                 // carpeta de GitHub donde están tus dibujos
-    precios: {Stickers:500, Postales:2000, Llaveros:6000, "Llaverito para celular":5000, "Stickers para termo":1200},   // precio por defecto según el tipo (en pesos)
+  precios: {Stickers:500, Postales:2000, Llaveros:6000, "Llaverito para celular":5000, "Stickers para termo":1200},   // precio por defecto según el tipo (en pesos)
   coloresTipo: {Stickers:"#f5f5f5", "Stickers para termo":"#e4f2fb", Llaveros:"#fde9f3", "Llaverito para celular":"#e6f6ee"},   // color de fondo suave de cada tipo
   singular: {Stickers:"Sticker",Postales:"Postal",Llaveros:"Llavero","Llaverito para celular":"Llaverito para celular", "Stickers para termo":"Sticker para termo"},
   tiposPorPalabra: {sticker:"Stickers",stickers:"Stickers",postal:"Postales",postales:"Postales",llavero:"Llaveros",llaveros:"Llaveros",charm:"Llaverito para celular",charms:"Llaverito para celular",llaverito:"Llaverito para celular",llaveritos:"Llaverito para celular",termo:"Stickers para termo",termos:"Stickers para termo",vinilo:"Stickers para termo"}
+};
 
 /* ============ 2) PRODUCTOS DE EJEMPLO ============
    (Solo se ven si no existe el archivo productos.csv. Tus productos reales van en productos.csv)
@@ -220,7 +221,7 @@ function renderCart(){
 $('send').onclick=async()=>{
   let sub=0;
   const l=validos().map(i=>{const p=PRODUCTOS.find(x=>x.id==i);sub+=p.precio*cart[i];return `• ${cart[i]}x ${p.nombre} — ${money(p.precio*cart[i])}`;});
-  const t=`¡Hola! Quiero hacer este pedido:\n\n${l.join('\n')}\n\nSubtotal: ${money(sub)}\nBoleto de colectivo (ida y vuelta): ${money(CONFIG.boleto)}\nTotal: ${money(sub+CONFIG.boleto)}\nPunto de envío: ${CONFIG.direccion}\nPago por transferencia.`;
+  const t=`¡Hola! Quiero hacer este pedido:\n\n${l.join('\n')}\n\nSubtotal: ${money(sub)}\nViático (boleto de colectivo): ${money(CONFIG.boleto)}\nTotal: ${money(sub+CONFIG.boleto)}\nPunto de envío: ${CONFIG.direccion}\nPago por transferencia.`;
   $('msg').value=t;$('msg').style.display='block';
   try{await navigator.clipboard.writeText(t);}catch(e){$('msg').select();}
   $('send').textContent='✓ Copiado: pégalo en Instagram';
