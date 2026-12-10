@@ -190,9 +190,9 @@ function chips(el,list,val,set){
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{set(b.dataset.v);render();});
 }
 function render(){
-  chips($('ftipo'),[...new Set(PRODUCTOS.map(p=>p.tipo))],fTipo,v=>fTipo=v);
+  chips($('ftipo'),[...new Set([...PRODUCTOS].sort((x,y)=>x.precio-y.precio).map(p=>p.tipo))],fTipo,v=>fTipo=v);
   chips($('ftag'),[...new Set(PRODUCTOS.flatMap(p=>p.tags||[]))],fTag,v=>fTag=v);
-  $('grid').innerHTML=PRODUCTOS.filter(p=>(fTipo==="Todos"||p.tipo===fTipo)&&(fTag==="Todos"||(p.tags||[]).includes(fTag))&&p.nombre.toLowerCase().includes(($('q').value||'').toLowerCase())).map(p=>`
+  $('grid').innerHTML=PRODUCTOS.filter(p=>(fTipo==="Todos"||p.tipo===fTipo)&&(fTag==="Todos"||(p.tags||[]).includes(fTag))&&p.nombre.toLowerCase().includes(($('q').value||'').toLowerCase())).sort((x,y)=>x.precio-y.precio).map(p=>`
   <div class="card ${p.stock?'':'out'} ${/^Stickers/.test(p.tipo)?'sticker':''}">
    <div class="imgbox" style="background:${CONFIG.coloresTipo[p.tipo]||'#fff'}">${p.img?`<img src="${p.img}" alt="${p.nombre}" loading="lazy">`:`<span class="emo">${p.emo||'🎀'}</span>`}</div>
    <h3>${p.nombre}</h3><div class="tag">${p.tipo} · ${(p.tags||[]).join(', ')}</div>
